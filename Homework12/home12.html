@@ -1,42 +1,148 @@
 <!doctype html>
 <html>
-  <style>
-    #container {
-      width: 400px;
-      height: 400px;
-      position: relative;
-      background: yellow;
-    }
-    #animate {
-      width: 50px;
-      height: 50px;
-      position: absolute;
-      background-color: red;
-    }
-  </style>
+  <head>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      .controls {
+        margin-bottom: 15px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 6px 14px;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      #container {
+        width: 400px;
+        height: 400px;
+        position: relative;
+        background: yellow;
+        border: 2px solid #333;
+        overflow: hidden;
+      }
+      #animate {
+        width: 50px;
+        height: 50px;
+        position: absolute;
+        background-color: red;
+        top: 0px;
+        left: 0px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
   <body>
-    <p><button onclick="myMove()">Click Me</button></p>
+    <div class="controls">
+      <button onclick="startAnimation()">Start</button>
+      <button onclick="pauseAnimation()">Pause</button>
+      <button onclick="resetAnimation()">Reset</button>
+
+      <label for="speedSlider">Speed:</label>
+      <input type="range" id="speedSlider" min="1" max="10" value="3" />
+      <span id="speedValue">3</span>
+    </div>
 
     <div id="container">
       <div id="animate"></div>
     </div>
 
     <script>
-      let id = null;
-      function myMove() {
-        const elem = document.getElementById("animate");
-        let pos = 0;
-        clearInterval(id);
-        id = setInterval(frame, 5);
-        function frame() {
-          if (pos == 350) {
-            clearInterval(id);
-          } else {
-            pos++;
-            elem.style.top = pos + "px";
-            elem.style.left = pos + "px";
-          }
+      const elem = document.getElementById("animate");
+      const container = document.getElementById("container");
+      const speedSlider = document.getElementById("speedSlider");
+      const speedValue = document.getElementById("speedValue");
+
+      let animationId = null;
+      let isRunning = false;
+
+      // Position and direction variables
+      let posX = 0;
+      let posY = 0;
+      let dirX = 1; // 1 = right, -1 = left
+      let dirY = 1; // 1 = down, -1 = up
+      let speed = parseInt(speedSlider.value, 10);
+
+      // Color palette for boundary collisions
+      const colors = ["red", "blue", "green", "purple", "orange", "teal"];
+      let colorIndex = 0;
+
+      // Update speed in real time from slider
+      speedSlider.addEventListener("input", function () {
+        speed = parseInt(this.value, 10);
+        speedValue.textContent = speed;
+      });
+
+      function changeColor() {
+        colorIndex = (colorIndex + 1) % colors.length;
+        elem.style.backgroundColor = colors[colorIndex];
+      }
+
+      function updateFrame() {
+        if (!isRunning) return;
+
+        const maxX = container.clientWidth - elem.offsetWidth;
+        const maxY = container.clientHeight - elem.offsetHeight;
+
+        // Move along both X and Y axes
+        posX += dirX * speed;
+        posY += dirY * (speed * 0.75); // Slightly different Y speed creates a dynamic bounce pattern
+
+        // Check left/right boundary collisions
+        if (posX >= maxX) {
+          posX = maxX;
+          dirX = -1;
+          changeColor();
+        } else if (posX <= 0) {
+          posX = 0;
+          dirX = 1;
+          changeColor();
         }
+
+        // Check top/bottom boundary collisions
+        if (posY >= maxY) {
+          posY = maxY;
+          dirY = -1;
+          changeColor();
+        } else if (posY <= 0) {
+          posY = 0;
+          dirY = 1;
+          changeColor();
+        }
+
+        elem.style.left = posX + "px";
+        elem.style.top = posY + "px";
+
+        animationId = requestAnimationFrame(updateFrame);
+      }
+
+      function startAnimation() {
+        if (!isRunning) {
+          isRunning = true;
+          animationId = requestAnimationFrame(updateFrame);
+        }
+      }
+
+      function pauseAnimation() {
+        isRunning = false;
+        cancelAnimationFrame(animationId);
+      }
+
+      function resetAnimation() {
+        pauseAnimation();
+        posX = 0;
+        posY = 0;
+        dirX = 1;
+        dirY = 1;
+        colorIndex = 0;
+        elem.style.left = "0px";
+        elem.style.top = "0px";
+        elem.style.backgroundColor = colors[0];
       }
     </script>
   </body>
